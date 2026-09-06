@@ -1,3 +1,4 @@
+import { GoogleTagManagerNoscript, GoogleTagManagerScript } from '@stream/ui'
 import './globals.css'
 import './refinements.css'
 import './interactions.css'
@@ -18,4 +19,16 @@ export const metadata: Metadata = {
     apple: `${BASE}/apple-icon.png`,
   },
 }
-export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="ko"><body>{children}</body></html> }
+export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="ko">
+      <head>
+        <GoogleTagManagerScript />
+      </head>
+      <body>
+        <GoogleTagManagerNoscript />
+        {children}
+      </body>
+    </html>
+  )
+}

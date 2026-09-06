@@ -1,4 +1,5 @@
 export { AdSenseScript, AdSlot, type AdSlotProps } from './ads/ad-slot'
+export { GoogleTagManagerNoscript, GoogleTagManagerScript } from './analytics/google-tag-manager'
 export { ChzzkLoginButton, type ChzzkLoginButtonProps } from './auth/chzzk-login-button'
 export {
   PlatformLoginButton,

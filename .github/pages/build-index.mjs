@@ -45,6 +45,16 @@ const ADSENSE_ACCOUNT_META = `<meta name="google-adsense-account" content="ca-${
 const NAVER_SITE_VERIFICATION_META =
   '<meta name="naver-site-verification" content="c49084db4ba89efa1b92be0ea31a2878d5be0eff" />'
 
+// 구글 태그 매니저(GTM) 컨테이너 ID. 광고와 달리 항상 심어둡니다.
+const GTM_ID = 'GTM-NLJCLVZB'
+const GTM_HEAD_SCRIPT = `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${GTM_ID}');</script>`
+const GTM_BODY_NOSCRIPT = `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}"
+height="0" width="0" style="display:none;visibility:hidden" title="gtm"></iframe></noscript>`
+
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => {
     const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -267,8 +277,10 @@ ${NAVER_SITE_VERIFICATION_META}
 ${renderMeta({ title, description, urlPath })}
 <link rel="icon" href="${rel(depth, 'favicon.ico')}" type="image/x-icon" />
 <style>${SHARED_STYLES}</style>${adHeadScript}
+${GTM_HEAD_SCRIPT}
 ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n` : ''}</head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
+${GTM_BODY_NOSCRIPT}
 ${bodyHtml}
 </body>
 </html>
