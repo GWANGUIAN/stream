@@ -1,3 +1,4 @@
+import { GoogleTagManagerNoscript, GoogleTagManagerScript } from '@stream/ui'
 import type { Metadata, Viewport } from 'next'
 import { Gowun_Dodum, JetBrains_Mono, Jua } from 'next/font/google'
 import type { ReactNode } from 'react'
@@ -46,7 +47,13 @@ export default function OverlayLayout({ children }: { children: ReactNode }) {
       data-theme="dark"
       className={`overlay-transparent ${display.variable} ${body.variable} ${mono.variable}`}
     >
-      <body>{children}</body>
+      <head>
+        <GoogleTagManagerScript />
+      </head>
+      <body>
+        <GoogleTagManagerNoscript />
+        {children}
+      </body>
     </html>
   )
 }

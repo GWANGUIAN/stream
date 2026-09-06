@@ -1,3 +1,4 @@
+import { GoogleTagManagerNoscript, GoogleTagManagerScript } from '@stream/ui'
 import type { Metadata, Viewport } from 'next'
 import { Gowun_Dodum, JetBrains_Mono, Jua } from 'next/font/google'
 import type { ReactNode } from 'react'
@@ -37,7 +38,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <head>
+        <GoogleTagManagerScript />
+      </head>
+      <body>
+        <GoogleTagManagerNoscript />
+        {children}
+      </body>
     </html>
   )
 }
