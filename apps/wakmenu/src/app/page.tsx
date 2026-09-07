@@ -686,7 +686,15 @@ export default function WakmenuPage() {
         {snapshot.phase === "closed" && (
           <div className="live-stage">
             <img className="small-wakdu" src={`${BASE}/wakdu.gif`} alt="" />
-            <h2>으음...으으음..으음(쩝쩝)</h2>
+            <h2 className="um-wave-title">
+              <img className="um-char" src={`${BASE}/um.webp`} alt="음" />
+              <img className="wave-char" src={`${BASE}/wave.webp`} alt="" />
+              <img className="um-char" src={`${BASE}/um.webp`} alt="음" />
+              <img className="wave-char" src={`${BASE}/wave.webp`} alt="" />
+              <img className="wave-char" src={`${BASE}/wave.webp`} alt="" />
+              <img className="um-char" src={`${BASE}/um.webp`} alt="음" />
+              (쩝쩝)
+            </h2>
             <button className="primary" type="button" onClick={reveal}>
               <Sparkles size={17} /> 정답 공개
             </button>
