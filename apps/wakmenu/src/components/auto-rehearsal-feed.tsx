@@ -93,8 +93,9 @@ export function AutoRehearsalFeed({
   const sendTestDonation = () => {
     const text = randomSubmission(answersRef.current);
     const nickname = randomNickname();
-    store.engine.injectRehearsal(`!밥 ${text}`, nickname);
+    // 실제 SOOP 순서와 같게: 후원 패킷이 먼저, 후원 메시지 채팅이 그 뒤에 온다.
     store.engine.injectRehearsalDonation(nickname, randomItem(DONATION_AMOUNTS));
+    store.engine.injectRehearsal(`!밥 ${text}`, nickname);
   };
 
   return (

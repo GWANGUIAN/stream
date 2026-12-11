@@ -41,51 +41,86 @@ describe('WakmenuEngine', () => {
     engine.start()
     expect(engine.getSnapshot().topWrongAnswers).toHaveLength(0)
   })
-  it('matches a 50+ balloon donation to the same viewer\'s recent !밥 chat', () => {
+  it('matches a 50+ balloon donation to the same viewer\'s !밥 chat that follows it', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1000))
-    expect(engine.handleDonation(donation('a', 'A', 50, 4000))).toBe(true)
+    expect(engine.handleDonation(donation('a', 'A', 50, 1000))).toBe(true)
+    expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
+    engine.handleMessage(event('b', 'B', '!밥 끼어든채팅', 1100))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1300))
     const entries = engine.getSnapshot().donationSubmissions
     expect(entries).toHaveLength(1)
     expect(entries[0]).toMatchObject({ nickname: 'A', amount: 50, submittedText: '쌀국수', correct: true, imageUrl: '' })
   })
-  it('ignores donations under 50 balloons', () => {
+  it('never matches a !밥 chat sent before the donation', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
     engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1000))
-    expect(engine.handleDonation(donation('a', 'A', 49, 1500))).toBe(false)
+    engine.handleDonation(donation('a', 'A', 100, 1500))
     expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
   })
-  it('ignores a donation with no matching !밥 chat from that viewer', () => {
+  it('ignores donations under 50 balloons', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    expect(engine.handleDonation(donation('a', 'A', 100, 1000))).toBe(false)
+    expect(engine.handleDonation(donation('a', 'A', 49, 1000))).toBe(false)
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1500))
     expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
   })
-  it('retroactively matches when the donation arrives before the !밥 chat', () => {
+  it('ignores a donation with no following !밥 chat from that viewer', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    expect(engine.handleDonation(donation('a', 'A', 100, 1000))).toBe(false)
+    engine.handleDonation(donation('a', 'A', 100, 1000))
+    engine.handleMessage(event('b', 'B', '!밥 쌀국수', 1200))
     expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
-    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 3000))
-    const entries = engine.getSnapshot().donationSubmissions
-    expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ nickname: 'A', amount: 100, submittedText: '쌀국수', correct: true })
   })
-  it('ignores donations outside the 10s match window', () => {
+  it('ignores a !밥 chat that arrives after the 3s match window', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 0))
-    expect(engine.handleDonation(donation('a', 'A', 100, 10_001))).toBe(false)
+    engine.handleDonation(donation('a', 'A', 100, 0))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 3_001))
+    expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
+  })
+  it('treats the donor\'s first chat as the donation message even when it is not !밥', () => {
+    const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
+    engine.handleDonation(donation('a', 'A', 100, 1000))
+    engine.handleMessage(event('a', 'A', '방송 잘 보고 있어요', 1200))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1400))
+    expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
+  })
+  it('attaches one chat to only one donation', () => {
+    const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
+    engine.handleDonation(donation('a', 'A', 100, 1000))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1100))
+    engine.handleDonation(donation('a', 'A', 200, 1200))
+    expect(engine.getSnapshot().donationSubmissions).toHaveLength(1)
+  })
+  it('matches back-to-back donations from one viewer in FIFO order without overwriting', () => {
+    const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
+    engine.handleDonation(donation('a', 'A', 100, 1000))
+    engine.handleDonation(donation('a', 'A', 200, 1100))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 1200))
+    engine.handleMessage(event('a', 'A', '!밥 오답메뉴', 1300))
+    expect(engine.getSnapshot().donationSubmissions.map((entry) => [entry.amount, entry.submittedText])).toEqual([[100, '쌀국수'], [200, '오답메뉴']])
+  })
+  it('treats a multi-session chat id (a(2)) as the same viewer as the donation', () => {
+    const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
+    engine.handleDonation(donation('a', 'A', 100, 1000))
+    engine.handleMessage(event('a(2)', 'A', '!밥 쌀국수', 1200))
+    expect(engine.getSnapshot().donationSubmissions).toHaveLength(1)
+  })
+  it('matches the rehearsal donation flow (donation, then !밥 chat)', () => {
+    let t = 0; const engine = new WakmenuEngine({ now: () => t }); engine.setAnswers([menu]); engine.start()
+    engine.injectRehearsalDonation('리허설', 100); t += 10
+    engine.injectRehearsal('!밥 쌀국수', '리허설')
+    expect(engine.getSnapshot().donationSubmissions[0]).toMatchObject({ nickname: '리허설', amount: 100, correct: true })
   })
   it('resets donationSubmissions on start()', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 0))
     engine.handleDonation(donation('a', 'A', 100, 0))
+    engine.handleMessage(event('a', 'A', '!밥 쌀국수', 0))
     expect(engine.getSnapshot().donationSubmissions).toHaveLength(1)
     engine.start()
     expect(engine.getSnapshot().donationSubmissions).toHaveLength(0)
   })
   it('leaves imageUrl unset when the donated submission is wrong', () => {
     const engine = new WakmenuEngine({ now: () => 0 }); engine.setAnswers([menu]); engine.start()
-    engine.handleMessage(event('a', 'A', '!밥 오답메뉴', 0))
     engine.handleDonation(donation('a', 'A', 100, 0))
+    engine.handleMessage(event('a', 'A', '!밥 오답메뉴', 0))
     expect(engine.getSnapshot().donationSubmissions[0]).toMatchObject({ correct: false, imageUrl: undefined })
   })
 })
